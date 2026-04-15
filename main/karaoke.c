@@ -241,81 +241,30 @@ static void draw_divider(void) {
 */
 /* ══════════════════════════════════════════════════════════
    ANIMACIÓN CARITA
+   REPERTORIO DE 10 EXPRESIONES: "COQUETA" EDITION
+   Estilo: Pincelada gruesa, cara redonda y expresiva.
    ══════════════════════════════════════════════════════════ */
+// Dibuja una línea horizontal negra
+static void draw_hline(int x, int y, int w) {
+    for (int i = 0; i < w; i++) sh1106_draw_pixel(x + i, y, 0); // Usamos 0 para negro
+}
 
-static void face_circle_outline(int cx, int cy, int r) {
-    int x = 0, y = r, d = 3 - 2 * r;
-    while (y >= x) {
-        sh1106_draw_pixel(FACE_X + cx + x, cy + y, 0);
-        sh1106_draw_pixel(FACE_X + cx - x, cy + y, 0);
-        sh1106_draw_pixel(FACE_X + cx + x, cy - y, 0);
-        sh1106_draw_pixel(FACE_X + cx - x, cy - y, 0);
-        sh1106_draw_pixel(FACE_X + cx + y, cy + x, 0);
-        sh1106_draw_pixel(FACE_X + cx - y, cy + x, 0);
-        sh1106_draw_pixel(FACE_X + cx + y, cy - x, 0);
-        sh1106_draw_pixel(FACE_X + cx - y, cy - x, 0);
-        if (d < 0) d += 4 * x + 6;
-        else { d += 4 * (x - y) + 10; y--; }
-        x++;
+// Dibuja un bloque sólido negro
+static void fill_block(int x, int y, int w, int h) {
+    for (int i = 0; i < w; i++) {
+        for (int j = 0; j < h; j++) sh1106_draw_pixel(x + i, y + j, 0);
     }
 }
 
-static void face_filled_circle(int cx, int cy, int r) {
-    for (int dy = -r; dy <= r; dy++) {
-        int dx_max = 0;
-        while ((dx_max + 1) * (dx_max + 1) + dy * dy <= r * r) dx_max++;
-        for (int dx = -dx_max; dx <= dx_max; dx++)
-            sh1106_draw_pixel(FACE_X + cx + dx, cy + dy, 0);
-    }
-}
-
-static void face_mouth(int cx, int cy, int open) {
-    int fx = FACE_X + cx;
-    switch (open) {
-        case 0: /* cerrada — sonrisa suave */
-            for (int dx = -6; dx <= 6; dx++) {
-                int dy = (dx * dx) / 18;
-                sh1106_draw_pixel(fx + dx, cy + dy,     0);
-                sh1106_draw_pixel(fx + dx, cy + dy + 1, 0);
+// Dibuja el contorno de la cara (0 = Negro)
+static void draw_face_outline(int cx, int cy, int r) {
+    for (int i = -r; i <= r; i++) {
+        for (int j = -r; j <= r; j++) {
+            int dist = i*i + j*j;
+            if (dist >= (r-2)*(r-2) && dist <= r*r) {
+                sh1106_draw_pixel(cx + i, cy + j, 0);
             }
-            break;
-        case 1: /* semiabierta */
-            for (int dx = -4; dx <= 4; dx++) {
-                sh1106_draw_pixel(fx + dx, cy,     0);
-                sh1106_draw_pixel(fx + dx, cy + 3, 0);
-            }
-            sh1106_draw_pixel(fx - 4, cy + 1, 0);
-            sh1106_draw_pixel(fx - 4, cy + 2, 0);
-            sh1106_draw_pixel(fx + 4, cy + 1, 0);
-            sh1106_draw_pixel(fx + 4, cy + 2, 0);
-            break;
-        case 2: /* abierta */
-            for (int dx = -5; dx <= 5; dx++) {
-                sh1106_draw_pixel(fx + dx, cy,     0);
-                sh1106_draw_pixel(fx + dx, cy + 5, 0);
-            }
-            for (int dy = 1; dy <= 4; dy++) {
-                sh1106_draw_pixel(fx - 5, cy + dy, 0);
-                sh1106_draw_pixel(fx + 5, cy + dy, 0);
-            }
-            for (int dx = -3; dx <= 3; dx++) {
-                sh1106_draw_pixel(fx + dx, cy + 2, 0);
-                sh1106_draw_pixel(fx + dx, cy + 3, 0);
-            }
-            break;
-        case 3: /* muy abierta — canto fuerte */
-            for (int dx = -6; dx <= 6; dx++) {
-                sh1106_draw_pixel(fx + dx, cy - 1, 0);
-                sh1106_draw_pixel(fx + dx, cy + 7, 0);
-            }
-            for (int dy = 0; dy <= 6; dy++) {
-                sh1106_draw_pixel(fx - 6, cy + dy, 0);
-                sh1106_draw_pixel(fx + 6, cy + dy, 0);
-            }
-            for (int dx = -4; dx <= 4; dx++)
-                for (int dy = 1; dy <= 5; dy++)
-                    sh1106_draw_pixel(fx + dx, cy + dy, 0);
-            break;
+        }
     }
 }
 
@@ -341,65 +290,146 @@ static void face_notes(int tick) {
     sh1106_draw_pixel(FACE_X + 28, n2y + 4, 0);
 }
 
-void face_draw(int frame) {
-    sh1106_fill_rect(FACE_X, 0, FACE_W, OLED_HEIGHT, 1);
+/* ══════════════════════════════════════════════════════════
+   1. FUNCIONES DE APOYO (CEJAS) - DEBEN IR ARRIBA
+   ══════════════════════════════════════════════════════════ */
 
-    int cx = 14, cy = 32;
-    face_circle_outline(cx, cy, 13);
-    face_filled_circle(cx - 5, cy - 4, 2);
-    face_filled_circle(cx + 5, cy - 4, 2);
+// Cejas tristes / \ (Inclinadas al centro)
+static void draw_brows_sad(int cx, int cy) {
+    sh1106_draw_pixel(cx-8, cy-7, 0); sh1106_draw_pixel(cx-7, cy-8, 0); sh1106_draw_pixel(cx-6, cy-9, 0); 
+    sh1106_draw_pixel(cx+8, cy-7, 0); sh1106_draw_pixel(cx+7, cy-8, 0); sh1106_draw_pixel(cx+6, cy-9, 0);
+}
 
-    int brow_y = (frame >= 2) ? cy - 9 : cy - 8;
-    for (int dx = -4; dx <= -1; dx++)
-        sh1106_draw_pixel(FACE_X + cx + dx, brow_y + (dx == -4), 0);
-    for (int dx =  1; dx <=  4; dx++)
-        sh1106_draw_pixel(FACE_X + cx + dx, brow_y + (dx ==  4), 0);
+// Cejas de preocupación (Elevadas y rectas)
+static void draw_brows_worried(int cx, int cy) {
+    draw_hline(cx-8, cy-8, 4); 
+    draw_hline(cx+4, cy-8, 4);
+}
 
-    sh1106_draw_pixel(FACE_X + cx - 9,  cy - 1, 0);
-    sh1106_draw_pixel(FACE_X + cx - 10, cy - 1, 0);
-    sh1106_draw_pixel(FACE_X + cx + 9,  cy - 1, 0);
-    sh1106_draw_pixel(FACE_X + cx + 10, cy - 1, 0);
+// Ceja irónica (Una normal, una muy alzada)
+static void draw_brows_ironic(int cx, int cy) {
+    draw_hline(cx-8, cy-7, 4);  // Normal (Izquierda)
+    draw_hline(cx+4, cy-10, 4); // Alzada (Derecha - Burla)
+}
 
-    static const int mouth_map[4] = {0, 1, 3, 2};
-    face_mouth(cx, cy + 5, mouth_map[frame]);
+void face_draw(int mood, int tick) {
+    // 1. Limpiar la zona de la cara
+    sh1106_fill_rect(FACE_X, 0, FACE_W, 64, 1);
 
-    static int note_tick = 0;
-    note_tick = (note_tick + 1) % 20;
-    face_notes(note_tick);
+    int base_cx = FACE_X + 16;
+    int base_cy = 32;
+    int offset_x = 0;
+    int offset_y = 0;
+
+    // --- LÓGICA DE DESPLAZAMIENTO ESPACIAL ---
+    // De 6 miradas laterales, 4 desplazan toda la cara (el círculo y los rasgos)
+    switch (mood) {
+        case 2:  offset_x = 2; break;               // Mirada a la derecha
+        case 4:  offset_x = -2; break;              // Mirada a la izquierda
+        case 6:  offset_y = -2; break;              // Mirada arriba (a las estrellas)
+        case 8:  offset_x = 2; offset_y = -1; break; // Arriba a la derecha (Irónico)
+        case 11: offset_x = -2; offset_y = 1; break; // Abajo a la izquierda (Derrota)
+        // Los moods 12 y 13 miran de lado pero SIN desplazar la cara (gesto más sutil)
+    }
+
+    int cx = base_cx + offset_x;
+    int cy = base_cy + offset_y;
+
+    // Dibujar el círculo de la cara en su nueva posición
+    draw_face_outline(cx, cy, 14);
+
+    // Lip-sync: 0 cerrado, 1 medio, 2 abierto
+    int cycle = (tick / 4) % 4; 
+    int aperture = (cycle == 3) ? 1 : cycle; 
+    //int jitter = (tick % 2); // Temblor de voz quebrada
+    int jitter = 0; // Temblor de voz quebrada
+
+    // --- CAPA 1: OJOS Y CEJAS (16 ESTADOS DE DESPECHO) ---
+    switch (mood) {
+        case 0: // Suspiro nostálgico
+            draw_brows_sad(cx, cy); fill_block(cx-7, cy-3, 3, 2); fill_block(cx+4, cy-3, 3, 2); break; 
+        case 1: // Ojos cerrados con fuerza (aguantando el llanto)
+            draw_brows_sad(cx, cy); draw_hline(cx-7, cy-2, 4); draw_hline(cx+3, cy-2, 4); break;
+        case 2: // Mirando a la derecha (CON desplazamiento)
+            draw_brows_sad(cx, cy); fill_block(cx-5, cy-3, 2, 3); fill_block(cx+6, cy-3, 2, 3); break;
+        case 3: // Dolor profundo (> <)
+            draw_brows_sad(cx, cy); 
+            sh1106_draw_pixel(cx-6, cy-3, 0); sh1106_draw_pixel(cx-5, cy-2, 0); sh1106_draw_pixel(cx-6, cy-1, 0);
+            sh1106_draw_pixel(cx+6, cy-3, 0); sh1106_draw_pixel(cx+5, cy-2, 0); sh1106_draw_pixel(cx+6, cy-1, 0); break;
+        case 4: // Mirando a la izquierda (CON desplazamiento)
+            draw_brows_sad(cx, cy); fill_block(cx-8, cy-3, 2, 3); fill_block(cx+3, cy-3, 2, 3); break;
+        case 5: // Vacío existencial (Ojos muy abiertos)
+            draw_brows_worried(cx, cy); fill_block(cx-7, cy-4, 3, 4); fill_block(cx+4, cy-4, 3, 4); break;
+        case 6: // Buscando las estrellas (Mirando arriba CON desplazamiento)
+            draw_brows_sad(cx, cy); fill_block(cx-6, cy-6, 3, 2); fill_block(cx+3, cy-6, 3, 2); break;
+        case 7: // Lágrimas a punto de caer
+            draw_brows_sad(cx, cy); fill_block(cx-7, cy-2, 3, 2); fill_block(cx+4, cy-2, 3, 2); 
+            sh1106_draw_pixel(cx-6, cy+1, 0); sh1106_draw_pixel(cx+5, cy+1, 0); break; // Lagrimita
+        case 8: // Recuerdo irónico mirando arriba derecha (CON desplazamiento)
+            draw_brows_ironic(cx, cy); fill_block(cx-5, cy-4, 2, 3); fill_block(cx+6, cy-4, 2, 3); break;
+        case 9: // Súplica total (Ojos gigantes brillantes)
+            draw_brows_sad(cx, cy); fill_block(cx-8, cy-4, 4, 4); fill_block(cx+4, cy-4, 4, 4); 
+            sh1106_draw_pixel(cx-8, cy-4, 1); sh1106_draw_pixel(cx+4, cy-4, 1); break; // Brillo (borrando un pixel negro)
+        case 10: // Sonrisa triste / sarcasmo
+            draw_brows_ironic(cx, cy); draw_hline(cx-7, cy-2, 4); draw_hline(cx+3, cy-2, 4); break;
+        case 11: // Derrotado mirando abajo izquierda (CON desplazamiento)
+            draw_brows_sad(cx, cy); fill_block(cx-8, cy, 2, 2); fill_block(cx+3, cy, 2, 2); break;
+        case 12: // Mirada sutil a la derecha (SIN desplazamiento de cara)
+            draw_brows_worried(cx, cy); fill_block(cx-5, cy-3, 2, 3); fill_block(cx+6, cy-3, 2, 3); break;
+        case 13: // Mirada sutil a la izquierda (SIN desplazamiento de cara)
+            draw_brows_sad(cx, cy); fill_block(cx-8, cy-3, 2, 3); fill_block(cx+3, cy-3, 2, 3); break;
+        case 14: // Ojos caídos por completo
+            draw_brows_sad(cx, cy); fill_block(cx-7, cy-1, 3, 2); fill_block(cx+4, cy-1, 3, 2); break;
+        case 15: // Shock sentimental final
+            draw_brows_worried(cx, cy); fill_block(cx-7, cy-3, 3, 5); fill_block(cx+4, cy-3, 3, 5); break;
+    }
+
+    // --- CAPA 2: BOCA ROTA CANTANDO ---
+    int my = cy + 4;
+    
+    // Si la expresión es irónica (8, 10)
+    if (mood == 8 || mood == 10) { 
+        if (aperture == 0) {
+            sh1106_draw_pixel(cx-2, my+1, 0); draw_hline(cx-1, my, 5); sh1106_draw_pixel(cx+4, my-1, 0);
+        } else {
+            fill_block(cx - 2, my - aperture, 5, aperture * 2);
+            sh1106_draw_pixel(cx + 3, my - aperture - 1, 0); 
+        }
+    } else { // El resto es tristeza, dolor y súplica
+        if (aperture == 0) {
+            draw_hline(cx - 3, my + 1 + jitter, 7); // Boca curva hacia abajo que tiembla
+            sh1106_draw_pixel(cx - 4, my + 2 + jitter, 0); sh1106_draw_pixel(cx + 4, my + 2 + jitter, 0);
+        } else {
+            // Canto con voz quebrada: Óvalo vertical, tenso
+            int h = 2 + (aperture * 1);
+            int w = 4 + jitter; 
+            fill_block(cx - (w/2), my - (h/2), w, h);
+        }
+    }
+    
+    face_notes(tick);
 }
 
 /* ══════════════════════════════════════════════════════════
-   KARAOKE TASK
+   KARAOKE TASK - VERSIÓN CORREGIDA
    ══════════════════════════════════════════════════════════ */
 void karaoke_task(void *pvParam) {
     g_start_us = esp_timer_get_time();
+    int ci = 0;
+    int anim_tick = 0; // Este contador NUNCA se reinicia dentro del while
 
-    int face_frame = 0;
-    int face_tick  = 0;
-    int ci         = 0;
-
-    /*
-     * Loop a 50 fps (tick = 20 ms).
-     * Cada tick:
-     *  1. Tiempo absoluto desde inicio.
-     *  2. Avanza ci al cue con show_ms más reciente ≤ t.
-     *  3. Calcula palabras visibles.
-     *  4. sh1106_fill(0xFF) → fondo blanco total.
-     *  5. Texto + carita + flush.
-     */
     while (1) {
         uint32_t t = now_ms();
+        anim_tick++; // Incrementa cada 20ms de forma infinita
 
-        /* Avanzar al cue correcto */
-        while (ci < N_CUES - 1 && t >= cues[ci + 1].show_ms)
-            ci++;
-
+        // 1. Avanzar la letra
+        while (ci < N_CUES - 1 && t >= cues[ci + 1].show_ms) ci++;
         const LyricCue *cue = &cues[ci];
 
-        /* Fondo blanco */
-        sh1106_fill(0xFF);
+        // 2. Limpiar pantalla (Fondo Blanco)
+        sh1106_fill(0xFF); 
 
-        /* Texto */
+        // 3. Dibujar Letras (Usando tu función render_cue)
         if (cue->lines[0] && t >= cue->show_ms) {
             int visible;
             if (cue->mode == SHOW_INSTANT) {
@@ -413,16 +443,16 @@ void karaoke_task(void *pvParam) {
             render_cue(cue, visible);
         }
 
-        /* Carita: frame cambia cada 200 ms (10 ticks × 20 ms) */
-        face_tick++;
-        if (face_tick >= 10) {
-            face_tick  = 0;
-            face_frame = (face_frame + 1) % 4;
-        }
-        face_draw(face_frame);
-        //draw_divider();
-        sh1106_flush();
+        // 4. Calcular el "Mood" (Cambia cada 1.5 segundos)
+        // 1.5 seg = 1500 ms. Si cada tick es de 20ms, 1500 / 20 = 75 ticks.
+        int current_mood = (anim_tick / 75) % 16;
 
+        // 5. Dibujar cara cantando y desplazándose
+        face_draw(current_mood, anim_tick);
+
+        // 6. Refresh físico
+        sh1106_flush(); 
+        
         vTaskDelay(pdMS_TO_TICKS(20));
     }
 }

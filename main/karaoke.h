@@ -12,4 +12,4 @@ void karaoke_task(void *pvParam);
 
 // Dibuja la carita animada en la zona derecha (cols 96-127)
 // frame: 0=boca cerrada, 1=semi, 2=abierta, 3=semi
-void face_draw(int frame);
+void face_draw(int mood, int tick) ;
